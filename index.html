@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>HAZOMBOL: NOCTURNE OF THE SYLLABUS</title>
+<style>
+  :root {
+    --bg: #09090b;
+    --panel: #111115;
+    --crimson: #dc2626;
+    --crimson-hi: #ef4444;
+    --white: #ffffff;
+    --gold: #f59e0b;
+    --muted: #a1a1aa;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  html, body {
+    width: 100%; height: 100%;
+    background: radial-gradient(circle at 50% 18%, #1b0b10 0%, #09090b 68%);
+    color: var(--white);
+    font-family: "Courier New", Courier, monospace;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    overflow: hidden;
+  }
+  #cabinet {
+    width: min(1120px, 99vw);
+    display: flex; flex-direction: column;
+    border: 2px solid var(--gold);
+    box-shadow: 0 0 42px rgba(220, 38, 38, 0.25), inset 0 0 24px rgba(0, 0, 0, 0.85);
+    background: var(--panel);
+  }
+  #hud {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr auto;
+    gap: 10px;
+    align-items: center;
+    padding: 8px 12px;
+    background: linear-gradient(180deg, #17171d 0%, #0d0d11 100%);
+    border-bottom: 2px solid var(--crimson);
+    font-size: 11px;
+  }
+  .bars { display: flex; flex-direction: column; gap: 4px; }
+  .bar-row { display: flex; align-items: center; gap: 6px; }
+  .bar-label { width: 26px; font-weight: bold; color: var(--gold); }
+  .bar-track {
+    position: relative; width: 170px; max-width: 34vw; height: 11px;
+    background: #09090b; border: 1px solid #3f3f46; overflow: hidden;
+  }
+  .bar-fill { height: 100%; transition: width 0.1s linear; }
+  #hp-fill { background: linear-gradient(90deg, #991b1b, #ef4444); }
+  #mp-fill { background: linear-gradient(90deg, #1d4ed8, #e2e8f0); }
+  .bar-text { font-size: 10px; color: #e4e4e7; min-width: 52px; }
+  .stats-col { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .stat-pill { background: #09090b; border: 1px solid #27272a; padding: 3px 7px; }
+  .stat-pill b { color: var(--crimson-hi); }
+  #minimap-canvas {
+    border: 1px solid var(--gold);
+    background: #070709;
+    image-rendering: pixelated;
+  }
+  #stage-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #08080b;
+    overflow: hidden;
+  }
+  canvas#game {
+    width: 100%; height: 100%;
+    display: block;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+  #room-banner {
+    position: absolute; top: 12px; left: 50%;
+    transform: translateX(-50%);
+    padding: 6px 18px;
+    background: rgba(9, 9, 11, 0.92);
+    border-top: 2px solid var(--gold);
+    border-bottom: 2px solid var(--gold);
+    color: var(--white);
+    font-size: clamp(11px, 1.8vw, 15px);
+    letter-spacing: 3px;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.35s ease;
+    text-shadow: 0 0 10px rgba(239, 68, 68, 0.8);
+  }
+  #room-banner.show { opacity: 1; }
+  .overlay {
+    position: absolute; inset: 0;
+    background: rgba(9, 9, 11, 0.9);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 20px; gap: 12px; z-index: 10;
+  }
+  .overlay.hidden { display: none; }
+  .overlay h1 {
+    font-size: clamp(20px, 3.8vw, 38px);
+    letter-spacing: 3px;
+    text-shadow: 0 0 20px rgba(220, 38, 38, 0.75);
+  }
+  .overlay h1 span { color: var(--crimson-hi); }
+  .overlay p { max-width: 640px; font-size: 12px; line-height: 1.55; color: #d4d4d8; }
+  .relic-legend {
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
+    font-size: 11px; color: var(--gold);
+  }
+  .relic-legend span { background: #16161c; border: 1px solid #3f3f46; padding: 4px 8px; }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 4px; }
+  button.btn {
+    background: var(--crimson); color: var(--white);
+    border: 1px solid var(--gold);
+    padding: 9px 18px; font-family: inherit; font-size: 12px; font-weight: bold;
+    letter-spacing: 1.5px; cursor: pointer;
+  }
+  button.btn:hover { background: var(--crimson-hi); }
+  button.btn.secondary { background: #18181b; color: #e4e4e7; border-color: #71717a; }
+  #map-modal {
+    position: absolute; inset: 0;
+    background: rgba(9, 9, 11, 0.94);
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    gap: 14px; z-index: 9; padding: 16px;
+  }
+  #map-modal.open { display: flex; }
+  #world-map-canvas {
+    border: 2px solid var(--gold);
+    background: #070709;
+    width: min(560px, 92vw);
+    height: auto;
+    image-rendering: pixelated;
+  }
+  #footer-bar {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+    padding: 6px 12px; background: #0d0d11; border-top: 1px solid #27272a;
+    font-size: 11px; color: var(--muted); gap: 8px;
+  }
+  #relic-strip { color: var(--gold); font-weight: bold; }
+  #touch-pad {
+    display: none; justify-content: space-between; align-items: center;
+    padding: 8px 10px; background: #09090b; border-top: 1px solid #27272a; gap: 8px;
+  }
+  .t-group { display: flex; gap: 6px; }
+  .t-btn {
+    background: #18181b; color: var(--white); border: 1px solid var(--crimson-hi);
+    padding: 10px 13px; font-family: inherit; font-size: 11px; font-weight: bold; border-radius: 4px;
+  }
+  @media (pointer: coarse), (max-width: 820px) { #touch-pad { display: flex; } }
+</style>
+</head>
+<body>
+<div id="cabinet">
+  <div id="hud">
+    <div class="bars">
+      <div class="bar-row">
+        <span class="bar-label">HP</span>
+        <div class="bar-track"><div id="hp-fill" class="bar-fill" style="width:100%"></div></div>
+        <span id="hp-text" class="bar-text">100/100</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">MP</span>
+        <div class="bar-track"><div id="mp-fill" class="bar-fill" style="width:100%"></div></div>
+        <span id="mp-text" class="bar-text">100/100</span>
+      </div>
+    </div>
+    <div class="stats-col">
+      <div class="stat-pill">COINS <b id="hud-coins">000</b></div>
+      <div class="stat-pill">SCORE <b id="hud-score">000000</b></div>
+      <div class="stat-pill">ROOM <b id="hud-room">0,0</b></div>
+    </div>
+    <canvas id="minimap-canvas" width="100" height="60"></canvas>
+  </div>
+
+  <div id="stage-wrap">
+    <canvas id="game" width="640" height="360"></canvas>
+    <div id="room-banner">ENTRANCE HALL</div>
+
+    <div id="map-modal">
+      <div style="color:var(--gold);font-size:15px;letter-spacing:2px;">SYLLABUS CASTLE MAP</div>
+      <canvas id="world-map-canvas" width="400" height="240"></canvas>
+      <div style="font-size:11px;color:#d4d4d8;">
+        <span style="color:#ef4444;">■</span> Current &nbsp;
+        <span style="color:#e4e4e7;">■</span> Discovered &nbsp;
+        <span style="color:#f59e0b;">◆</span> Altar &nbsp;
+        <span style="color:#38bdf8;">★</span> Relic &nbsp;
+        <span style="color:#a855f7;">☠</span> Boss
+      </div>
+      <button class="btn secondary" id="close-map-btn">CLOSE MAP (TAB / M)</button>
+    </div>
+
+    <div id="overlay" class="overlay">
+      <h1>HAZOMBOL: <span>NOCTURNE OF THE SYLLABUS</span></h1>
+      <p>
+        A 32-bit gothic Metroidvania inspired by <em>Symphony of the Night</em>. Explore the 5×3 Castle-Campus,
+        unlock relics to cross gated ledges, pray at Crimson Altars to save &amp; heal, and banish the Final Dean.
+      </p>
+      <div class="relic-legend">
+        <span>Winged Scroll (Double Jump)</span>
+        <span>Hourglass Relic (Backdash)</span>
+        <span>Crimson Potion (+Max HP)</span>
+        <span>Crystal Orb (Triple Spell)</span>
+      </div>
+      <div class="btn-row">
+        <button class="btn" id="btn-new">NEW NOCTURNE</button>
+        <button class="btn secondary" id="btn-load">LOAD SAVE</button>
+        <button class="btn secondary" id="btn-mute">AUDIO: ON</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="footer-bar">
+    <div>Move: <b>A/D/Arrows</b> · Jump: <b>W/Space/Up</b> · Bolt: <b>Z/J</b> · Spread: <b>X/K</b> · Backdash: <b>Shift</b> · Map: <b>Tab/M</b></div>
+    <div id="relic-strip">RELICS: NONE</div>
+  </div>
+
+  <div id="touch-pad">
+    <div class="t-group">
+      <button class="t-btn" data-code="ArrowLeft">◀</button>
+      <button class="t-btn" data-code="ArrowRight">▶</button>
+      <button class="t-btn" data-code="ShiftLeft">DASH</button>
+    </div>
+    <div class="t-group">
+      <button class="t-btn" data-code="Space">JUMP</button>
+      <button class="t-btn" data-code="KeyZ">BOLT</button>
+      <button class="t-btn" data-code="KeyX">SPREAD</button>
+      <button class="t-btn" id="t-map">MAP</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const SAVE_KEY = 'hazombol_nocturne_save_v1';
+  const TILE = 20;
+  const COLS = 32;
+  const ROWS = 18;
+  const VIEW_W = TILE * COLS; // 640
+  const VIEW_H = TILE * ROWS; // 360
+  const GRID_W = 5;
+  const GRID_H = 3;
+
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+
+  const miniCanvas = document.getElementById('minimap-canvas');
+  const miniCtx = miniCanvas.getContext('2d');
+  const mapCanvas = document.getElementById('world-map-canvas');
+  const mapCtx = mapCanvas.getContext('2d');
+
+  // --- Procedural Web Audio Synth ---
+  let audioCtx = null;
+  let muted = false;
+  function sfx(freq, dur = 0.1, type = 'sawtooth', vol = 0.05, slide = 0) {
+    if (muted) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const t = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t);
+      if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(45, freq + slide), t + dur);
+      gain.gain.setValueAtTime(vol, t);
+      gain.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(t);
+      osc.stop(t + dur);
+    } catch (_) {}
+  }
+
+  // --- 5x3 Interconnected Castle-Campus Rooms ---
+  // Tile legend: 0=air, 1=stone, 2=platform, 3=gate_double_jump, 4=gate_dash, 5=gate_boss
+  const ROOM_DEFS = [
+    // Row 0
+    { gx: 0, gy: 0, name: 'CLOCKWORK ATTIC', theme: 'library', exits: { right: true, down: true },
+      relic: { id: 'doubleJump', label: 'Winged Scroll', x: 25 * TILE, y: 5 * TILE, gate: 'none' },
+      altar: null, enemies: ['prof', 'ta'] },
+    { gx: 1, gy: 0, name: 'DEAN\'S CLOISTER', theme: 'cloister', exits: { left: true, right: true, down: true },
+      relic: { id: 'crystalOrb', label: 'Crystal Orb', x: 16 * TILE, y: 7 * TILE, gate: 'doubleJump' },
+      altar: { x: 6 * TILE, y: 14 * TILE }, enemies: ['dean', 'prof'] },
+    { gx: 2, gy: 0, name: 'SYLLABUS SANCTUM', theme: 'sanctum', exits: { left: true, right: true },
+      relic: null, altar: null, enemies: ['prof', 'dean'] },
+    { gx: 3, gy: 0, name: 'ANTECHAMBER OF F', theme: 'cloister', exits: { left: true, right: true, down: true },
+      relic: { id: 'potion', label: 'Crimson Potion', x: 16 * TILE, y: 13 * TILE, gate: 'dash' },
+      altar: null, enemies: ['dean', 'prof', 'ta'] },
+    { gx: 4, gy: 0, name: 'GRAND AUDITORIUM', theme: 'boss', exits: { left: true },
+      relic: null, altar: null, boss: true, enemies: [] },
+
+    // Row 1
+    { gx: 0, gy: 1, name: 'ENTRANCE HALL', theme: 'hall', exits: { right: true, up: true, down: true },
+      relic: null, altar: { x: 7 * TILE, y: 14 * TILE }, enemies: ['ta', 'dean'] },
+    { gx: 1, gy: 1, name: 'CLOCKWORK LIBRARY', theme: 'library', exits: { left: true, right: true, up: true },
+      relic: { id: 'hourglass', label: 'Hourglass Relic', x: 24 * TILE, y: 14 * TILE, gate: 'none' },
+      altar: null, enemies: ['prof', 'ta', 'dean'] },
+    { gx: 2, gy: 1, name: 'BISHOP\'S GALLERY', theme: 'hall', exits: { left: true, right: true, down: true },
+      relic: null, altar: null, enemies: ['dean', 'dean'] },
+    { gx: 3, gy: 1, name: 'ALCHEMY LAB', theme: 'lab', exits: { left: true, right: true, up: true },
+      relic: { id: 'potion2', label: 'Crimson Potion', x: 16 * TILE, y: 8 * TILE, gate: 'doubleJump' },
+      altar: { x: 26 * TILE, y: 14 * TILE }, enemies: ['prof', 'ta'] },
+    { gx: 4, gy: 1, name: 'ARCHIVES VAULT', theme: 'library', exits: { left: true },
+      relic: { id: 'crystalOrb2', label: 'Crystal Orb', x: 18 * TILE, y: 14 * TILE, gate: 'dash' },
+      altar: null, enemies: ['dean', 'prof'] },
+
+    // Row 2
+    { gx: 0, gy: 2, name: 'CATACOMBS OF GRADES', theme: 'lab', exits: { right: true, up: true },
+      relic: { id: 'potion3', label: 'Crimson Potion', x: 22 * TILE, y: 14 * TILE, gate: 'none' },
+      altar: null, enemies: ['ta', 'dean'] },
+    { gx: 1, gy: 2, name: 'PENDULUM CRYPT', theme: 'lab', exits: { left: true, right: true },
+      relic: null, altar: null, enemies: ['prof', 'ta', 'dean'] },
+    { gx: 2, gy: 2, name: 'SUB-BASEMENT FOYER', theme: 'hall', exits: { left: true, right: true, up: true },
+      relic: null, altar: { x: 15 * TILE, y: 14 * TILE }, enemies: ['dean', 'ta'] },
+    { gx: 3, gy: 2, name: 'CURRICULUM FORGE', theme: 'lab', exits: { left: true, right: true },
+      relic: null, altar: null, enemies: ['prof', 'dean'] },
+    { gx: 4, gy: 2, name: 'RELIC TREASURY', theme: 'sanctum', exits: { left: true },
+      relic: { id: 'potion4', label: 'Crimson Potion', x: 16 * TILE, y: 14 * TILE, gate: 'none' },
+      altar: null, enemies: ['dean', 'prof'] }
+  ];
+
+  const rooms = new Map();
+  function createRoomRuntime(def) {
+    const grid = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+    for (let c = 0; c < COLS; c++) {
+      grid[0][c] = 1;
+      grid[ROWS - 1][c] = 1;
+    }
+    for (let r = 0; r < ROWS; r++) {
+      grid[r][0] = 1;
+      grid[r][COLS - 1] = 1;
+    }
+    // Carve exits
+    if (def.exits.left) for (let r = 12; r <= 15; r++) grid[r][0] = 0;
+    if (def.exits.right) for (let r = 12; r <= 15; r++) grid[r][COLS - 1] = 0;
+    if (def.exits.up) for (let c = 14; c <= 17; c++) grid[0][c] = 0;
+    if (def.exits.down) for (let c = 14; c <= 17; c++) grid[ROWS - 1][c] = 0;
+
+    // One-way platforms & ledges
+    for (let c = 5; c <= 11; c++) grid[11][c] = 2;
+    for (let c = 20; c <= 27; c++) grid[10][c] = 2;
+    if (def.relic && def.relic.gate === 'doubleJump') {
+      for (let c = 13; c <= 19; c++) grid[8][c] = 2;
+    }
+    if (def.gx === 4 && def.gy === 0) {
+      // Boss arena locked gate on left
+      for (let r = 12; r <= 15; r++) grid[r][1] = 5;
+    }
+    if (def.gx === 3 && def.gy === 0 && def.exits.right) {
+      // Ability-gated gap pillar
+      for (let r = 12; r <= 15; r++) grid[r][COLS - 2] = 4;
+    }
+
+    // Breakable skull candles / lanterns
+    const candles = [
+      { x: 10 * TILE, y: 14 * TILE, hp: 1, broken: false },
+      { x: 22 * TILE, y: 14 * TILE, hp: 1, broken: false },
+      { x: 15 * TILE, y: 9 * TILE, hp: 1, broken: false }
+    ];
+
+    const enemies = [];
+    def.enemies.forEach((type, i) => {
+      const ex = (11 + i * 6) * TILE;
+      enemies.push(makeEnemy(type, ex, 14 * TILE));
+    });
+    if (def.boss) {
+      enemies.push(makeEnemy('boss', 23 * TILE, 13 * TILE));
+    }
+
+    return {
+      def,
+      discovered: def.gx === 0 && def.gy === 1,
+      grid,
+      candles,
+      enemies,
+      relicTaken: false
+    };
+  }
+
+  function makeEnemy(type, x, y) {
+    if (type === 'boss') {
+      return { type, x, y: y - 16, w: 28, h: 36, vx: -0.9, vy: 0, hp: 28, maxHp: 28, cd: 70, flash: 0, alive: true };
+    }
+    if (type === 'prof') {
+      return { type, x, y, w: 16, h: 24, vx: -0.6, vy: 0, hp: 5, maxHp: 5, cd: 95, flash: 0, alive: true };
+    }
+    if (type === 'ta') {
+      return { type, x, y, w: 15, h: 23, vx: -1.45, vy: 0, hp: 3, maxHp: 3, cd: 60, flash: 0, alive: true };
+    }
+    return { type: 'dean', x, y, w: 16, h: 24, vx: -0.85, vy: 0, hp: 4, maxHp: 4, cd: 85, flash: 0, alive: true };
+  }
+
+  function initWorld() {
+    rooms.clear();
+    for (const def of ROOM_DEFS) {
+      rooms.set(`${def.gx},${def.gy}`, createRoomRuntime(def));
+    }
+  }
+
+  // --- Player & Combat State ---
+  const player = {
+    gx: 0, gy: 1,
+    x: 6 * TILE, y: 14 * TILE,
+    w: 16, h: 26,
+    vx: 0, vy: 0,
+    facing: 1,
+    onGround: false,
+    jumpsUsed: 0,
+    dashTimer: 0,
+    dashCd: 0,
+    invuln: 0,
+    boltCd: 0,
+    spreadCd: 0,
+    hp: 100, maxHp: 100,
+    mp: 100, maxMp: 100,
+    coins: 0, score: 0,
+    relics: { doubleJump: false, dash: false, crystalOrb: false },
+    capeTrail: [],
+    anim: 0
+  };
+
+  let state = 'title'; // title | playing | victory | gameover
+  let projectiles = [];
+  let eProjectiles = [];
+  let loot = [];
+  let particles = [];
+  let popups = [];
+  let hitstop = 0;
+  let shake = 0;
+  let bannerTimer = 0;
+
+  const keys = {};
+  addEventListener('keydown', (e) => {
+    if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) e.preventDefault();
+    keys[e.code] = true;
+    if (e.code === 'Tab' || e.code === 'KeyM') {
+      if (state === 'playing') toggleMap();
+    }
+    if (state === 'playing') {
+      if (e.code === 'KeyW' || e.code === 'Space' || e.code === 'ArrowUp') tryJump();
+      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') tryBackdash();
+      if (e.code === 'KeyZ' || e.code === 'KeyJ') tryBolt();
+      if (e.code === 'KeyX' || e.code === 'KeyK') trySpread();
+    }
+  });
+  addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+  // Touch bindings
+  document.querySelectorAll('.t-btn[data-code]').forEach((btn) => {
+    const code = btn.dataset.code;
+    btn.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      keys[code] = true;
+      if (state !== 'playing') return;
+      if (code === 'Space') tryJump();
+      if (code === 'ShiftLeft') tryBackdash();
+      if (code === 'KeyZ') tryBolt();
+      if (code === 'KeyX') trySpread();
+    }, { passive: false });
+    btn.addEventListener('touchend', (e) => { e.preventDefault(); keys[code] = false; }, { passive: false });
+  });
+  document.getElementById('t-map').addEventListener('click', () => { if (state === 'playing') toggleMap(); });
+
+  function toggleMap() {
+    const el = document.getElementById('map-modal');
+    el.classList.toggle('open');
+    if (el.classList.contains('open')) drawWorldMap();
+  }
+  document.getElementById('close-map-btn').addEventListener('click', toggleMap);
+
+  function showBanner(text) {
+    const b = document.getElementById('room-banner');
+    b.textContent = text;
+    b.classList.add('show');
+    bannerTimer = 140;
+  }
+
+  function currentRoom() {
+    return rooms.get(`${player.gx},${player.gy}`);
+  }
+
+  function spawnPopup(x, y, text, color = '#ffffff') {
+    popups.push({ x, y, text, color, life: 36 });
+  }
+
+  function spawnParticles(x, y, color, count = 8) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = 0.8 + Math.random() * 2.4;
+      particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 1.1, life: 22 + Math.random() * 14, color });
+    }
+  }
+
+  function tryJump() {
+    const maxJumps = player.relics.doubleJump ? 2 : 1;
+    if (player.onGround) {
+      player.vy = -6.3;
+      player.onGround = false;
+      player.jumpsUsed = 1;
+      sfx(330, 0.12, 'triangle', 0.06, 220);
+    } else if (player.jumpsUsed < maxJumps) {
+      player.vy = -5.7;
+      player.jumpsUsed++;
+      spawnParticles(player.x + player.w / 2, player.y + player.h, '#ef4444', 9);
+      sfx(520, 0.14, 'sine', 0.07, 290);
+    }
+  }
+
+  function tryBackdash() {
+    if (!player.relics.dash || player.dashCd > 0) return;
+    player.dashTimer = 11;
+    player.dashCd = 38;
+    player.invuln = Math.max(player.invuln, 16);
+    player.vx = -player.facing * 6.4;
+    player.vy = 0;
+    spawnParticles(player.x + player.w / 2, player.y + player.h / 2, '#ffffff', 8);
+    sfx(700, 0.1, 'square', 0.05, -360);
+  }
+
+  function tryBolt() {
+    if (player.boltCd > 0 || player.mp < 4) return;
+    player.mp -= 4;
+    player.boltCd = 12;
+    projectiles.push({
+      x: player.x + (player.facing > 0 ? player.w : -6),
+      y: player.y + 11,
+      vx: player.facing * 6.2,
+      vy: 0,
+      dmg: 2,
+      life: 62,
+      kind: 'bolt'
+    });
+    sfx(620, 0.08, 'sawtooth', 0.045, -240);
+  }
+
+  function trySpread() {
+    if (player.spreadCd > 0 || player.mp < 18) return;
+    player.mp -= 18;
+    player.spreadCd = 28;
+    const angles = player.relics.crystalOrb ? [-0.28, -0.14, 0, 0.14, 0.28] : [-0.2, 0, 0.2];
+    for (const ang of angles) {
+      projectiles.push({
+        x: player.x + player.w / 2,
+        y: player.y + 11,
+        vx: Math.cos(ang) * 5.2 * player.facing,
+        vy: Math.sin(ang) * 5.2,
+        dmg: player.relics.crystalOrb ? 3 : 2,
+        life: 52,
+        kind: 'spread'
+      });
+    }
+    hitstop = 2;
+    shake = 4;
+    sfx(880, 0.16, 'sawtooth', 0.06, -420);
+  }
+
+  function rectHit(a, b) {
+    return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  }
+
+  function hurtPlayer(dmg) {
+    if (player.invuln > 0 || state !== 'playing') return;
+    player.hp = Math.max(0, player.hp - dmg);
+    player.invuln = 56;
+    hitstop = 4;
+    shake = 7;
+    spawnPopup(player.x, player.y - 4, `-${dmg}`, '#ef4444');
+    sfx(180, 0.22, 'sawtooth', 0.08, -90);
+    if (player.hp <= 0) {
+      state = 'gameover';
+      document.getElementById('overlay').querySelector('h1').innerHTML = 'SILENCED BY <span>THE SYLLABUS</span>';
+      document.getElementById('overlay').querySelector('p').textContent =
+        `Final Score: ${player.score} · Skull Coins: ${player.coins}. Load your last Altar save or start a new nocturne.`;
+      document.getElementById('overlay').classList.remove('hidden');
+    }
+  }
+
+  function saveGame() {
+    const discovered = [];
+    rooms.forEach((r, k) => { if (r.discovered) discovered.push(k); });
+    const payload = {
+      gx: player.gx, gy: player.gy, x: player.x, y: player.y,
+      hp: player.hp, maxHp: player.maxHp, mp: player.mp, maxMp: player.maxMp,
+      coins: player.coins, score: player.score, relics: player.relics, discovered
+    };
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(payload)); } catch (_) {}
+  }
+
+  function loadGame() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return false;
+      const d = JSON.parse(raw);
+      initWorld();
+      Object.assign(player, {
+        gx: d.gx, gy: d.gy, x: d.x, y: d.y,
+        hp: d.maxHp, maxHp: d.maxHp, mp: d.maxMp, maxMp: d.maxMp,
+        coins: d.coins, score: d.score, relics: d.relics, vx: 0, vy: 0
+      });
+      for (const k of d.discovered || []) {
+        const rm = rooms.get(k);
+        if (rm) rm.discovered = true;
+      }
+      return true;
+    } catch (_) { return false; }
+  }
+
+  function startNew() {
+    initWorld();
+    Object.assign(player, {
+      gx: 0, gy: 1, x: 6 * TILE, y: 14 * TILE, vx: 0, vy: 0, facing: 1,
+      hp: 100, maxHp: 100, mp: 100, maxMp: 100, coins: 0, score: 0,
+      relics: { doubleJump: false, dash: false, crystalOrb: false },
+      invuln: 0, dashTimer: 0, dashCd: 0, capeTrail: []
+    });
+    projectiles = []; eProjectiles = []; loot = []; particles = []; popups = [];
+    state = 'playing';
+    document.getElementById('map-modal').classList.remove('open');
+    document.getElementById('overlay').classList.add('hidden');
+    showBanner(currentRoom().def.name);
+    sfx(440, 0.25, 'triangle', 0.07, 300);
+  }
+
+  document.getElementById('btn-new').addEventListener('click', startNew);
+  document.getElementById('btn-load').addEventListener('click', () => {
+    if (loadGame()) {
+      state = 'playing';
+      document.getElementById('map-modal').classList.remove('open');
+      document.getElementById('overlay').classList.add('hidden');
+      showBanner(`LOADED: ${currentRoom().def.name}`);
+    } else {
+      startNew();
+    }
+  });
+  document.getElementById('btn-mute').addEventListener('click', (e) => {
+    muted = !muted;
+    e.target.textContent = muted ? 'AUDIO: OFF' : 'AUDIO: ON';
+  });
+
+  function transitionRoom(dx, dy) {
+    const nx = player.gx + dx;
+    const ny = player.gy + dy;
+    const next = rooms.get(`${nx},${ny}`);
+    if (!next) return;
+    player.gx = nx;
+    player.gy = ny;
+    next.discovered = true;
+    projectiles = [];
+    eProjectiles = [];
+    loot = [];
+    if (dx > 0) player.x = TILE + 4;
+    if (dx < 0) player.x = VIEW_W - TILE * 2;
+    if (dy > 0) player.y = TILE + 4;
+    if (dy < 0) player.y = VIEW_H - TILE * 2 - 6;
+    showBanner(next.def.name);
+  }
+
+  function update() {
+    if (bannerTimer > 0) {
+      bannerTimer--;
+      if (bannerTimer === 0) document.getElementById('room-banner').classList.remove('show');
+    }
+    if (state !== 'playing') return;
+    if (document.getElementById('map-modal').classList.contains('open')) return;
+    if (hitstop > 0) { hitstop--; return; }
+    if (shake > 0) shake *= 0.85;
+
+    const rm = currentRoom();
+    player.mp = Math.min(player.maxMp, player.mp + 0.16);
+    if (player.boltCd > 0) player.boltCd--;
+    if (player.spreadCd > 0) player.spreadCd--;
+    if (player.dashCd > 0) player.dashCd--;
+    if (player.invuln > 0) player.invuln--;
+
+    if (player.dashTimer > 0) {
+      player.dashTimer--;
+    } else {
+      const left = keys['ArrowLeft'] || keys['KeyA'];
+      const right = keys['ArrowRight'] || keys['KeyD'];
+      if (left && !right) { player.vx -= 0.65; player.facing = -1; }
+      else if (right && !left) { player.vx += 0.65; player.facing = 1; }
+      else player.vx *= 0.74;
+      player.vx = Math.max(-3.6, Math.min(3.6, player.vx));
+      player.vy = Math.min(8.2, player.vy + 0.36);
+    }
+
+    // Horizontal collision
+    player.x += player.vx;
+    const rMin = Math.floor(player.y / TILE);
+    const rMax = Math.floor((player.y + player.h - 1) / TILE);
+    if (player.vx > 0) {
+      const c = Math.floor((player.x + player.w) / TILE);
+      for (let r = rMin; r <= rMax; r++) {
+        const t = rm.grid[r]?.[c];
+        if (t === 1 || t === 4 || t === 5) {
+          player.x = c * TILE - player.w;
+          player.vx = 0;
+        }
+      }
+    } else if (player.vx < 0) {
+      const c = Math.floor(player.x / TILE);
+      for (let r = rMin; r <= rMax; r++) {
+        const t = rm.grid[r]?.[c];
+        if (t === 1 || t === 4 || t === 5) {
+          player.x = (c + 1) * TILE;
+          player.vx = 0;
+        }
+      }
+    }
+
+    // Vertical collision
+    const prevBot = player.y + player.h;
+    player.y += player.vy;
+    player.onGround = false;
+    const c1 = Math.floor((player.x + 2) / TILE);
+    const c2 = Math.floor((player.x + player.w - 2) / TILE);
+    if (player.vy >= 0) {
+      const r = Math.floor((player.y + player.h) / TILE);
+      for (let c = c1; c <= c2; c++) {
+        const t = rm.grid[r]?.[c];
+        if (t === 1 || t === 2) {
+          player.y = r * TILE - player.h;
+          player.vy = 0;
+          player.onGround = true;
+          player.jumpsUsed = 0;
+        }
+      }
+    } else {
+      const r = Math.floor(player.y / TILE);
+      for (let c = c1; c <= c2; c++) {
+        if (rm.grid[r]?.[c] === 1) {
+          player.y = (r + 1) * TILE;
+          player.vy = 0;
+        }
+      }
+    }
+
+    // Room transitions
+    if (player.x + player.w >= VIEW_W - 1 && rm.def.exits.right) transitionRoom(1, 0);
+    else if (player.x <= 1 && rm.def.exits.left) transitionRoom(-1, 0);
+    else if (player.y + player.h >= VIEW_H - 1 && rm.def.exits.down) transitionRoom(0, 1);
+    else if (player.y <= 1 && rm.def.exits.up) transitionRoom(0, -1);
+
+    // Save/Warp Altar interaction
+    if (rm.def.altar) {
+      const altarBox = { x: rm.def.altar.x - 10, y: rm.def.altar.y - 24, w: 36, h: 44 };
+      if (rectHit(player, altarBox) && player.hp < player.maxHp) {
+        player.hp = player.maxHp;
+        player.mp = player.maxMp;
+        saveGame();
+        spawnPopup(altarBox.x, altarBox.y - 6, 'SAVED & HEALED', '#f59e0b');
+        sfx(587, 0.25, 'triangle', 0.06, 280);
+      }
+    }
+
+    // Relic pickup
+    if (rm.def.relic && !rm.relicTaken) {
+      const rel = rm.def.relic;
+      const box = { x: rel.x - 4, y: rel.y - 4, w: 20, h: 20 };
+      if (rectHit(player, box)) {
+        rm.relicTaken = true;
+        player.score += 500;
+        if (rel.id === 'doubleJump') player.relics.doubleJump = true;
+        if (rel.id === 'hourglass') player.relics.dash = true;
+        if (rel.id.startsWith('crystalOrb')) player.relics.crystalOrb = true;
+        if (rel.id.startsWith('potion')) {
+          player.maxHp += 25;
+          player.hp = player.maxHp;
+        }
+        spawnParticles(rel.x + 8, rel.y + 8, '#f59e0b', 18);
+        showBanner(`RELIC: ${rel.label.toUpperCase()}`);
+        sfx(784, 0.35, 'triangle', 0.08, 420);
+      }
+    }
+
+    // Candles / Skull Coin drops
+    for (const c of rm.candles) {
+      if (c.broken) continue;
+      const cBox = { x: c.x, y: c.y, w: 12, h: 16 };
+      for (const p of projectiles) {
+        if (rectHit({ x: p.x, y: p.y, w: 8, h: 8 }, cBox)) {
+          c.broken = true;
+          p.life = 0;
+          loot.push({ x: c.x, y: c.y, vx: (Math.random() - 0.5) * 2, vy: -3.2, val: 15, life: 360 });
+          spawnParticles(c.x + 6, c.y + 8, '#ef4444', 7);
+        }
+      }
+    }
+
+    // Player projectiles vs enemies
+    for (const p of projectiles) {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.life--;
+      const tc = Math.floor(p.x / TILE);
+      const tr = Math.floor(p.y / TILE);
+      if (rm.grid[tr]?.[tc] === 1) p.life = 0;
+      for (const e of rm.enemies) {
+        if (!e.alive) continue;
+        if (rectHit({ x: p.x - 3, y: p.y - 3, w: 9, h: 9 }, e)) {
+          p.life = 0;
+          e.hp -= p.dmg;
+          e.flash = 6;
+          spawnPopup(e.x, e.y - 4, `${p.dmg}`, '#ffffff');
+          spawnParticles(p.x, p.y, '#ef4444', 5);
+          if (e.hp <= 0) {
+            e.alive = false;
+            player.score += e.type === 'boss' ? 5000 : 250;
+            const drops = e.type === 'boss' ? 12 : 2;
+            for (let i = 0; i < drops; i++) {
+              loot.push({ x: e.x + 6, y: e.y + 8, vx: (Math.random() - 0.5) * 3.5, vy: -3.8 - Math.random() * 1.5, val: 10, life: 420 });
+            }
+            hitstop = 5;
+            shake = 8;
+            sfx(240, 0.28, 'sawtooth', 0.08, -160);
+            if (e.type === 'boss') {
+              saveGame();
+              state = 'victory';
+              document.getElementById('overlay').querySelector('h1').innerHTML = 'SYLLABUS <span>BANISHED</span>';
+              document.getElementById('overlay').querySelector('p').textContent =
+                `The Final Dean has fallen! Score: ${player.score} · Skull Coins: ${player.coins}.`;
+              document.getElementById('overlay').classList.remove('hidden');
+            }
+          }
+        }
+      }
+    }
+    projectiles = projectiles.filter((p) => p.life > 0);
+
+    // Enemy AI
+    for (const e of rm.enemies) {
+      if (!e.alive) continue;
+      if (e.flash > 0) e.flash--;
+      e.vy = Math.min(7.5, e.vy + 0.3);
+      e.x += e.vx;
+      e.y += e.vy;
+
+      const footR = Math.floor((e.y + e.h) / TILE);
+      const midC = Math.floor((e.x + e.w / 2) / TILE);
+      if (rm.grid[footR]?.[midC] === 1) { e.y = footR * TILE - e.h; e.vy = 0; }
+      if (e.x < TILE + 2 || e.x + e.w > VIEW_W - TILE - 2) e.vx *= -1;
+
+      if (e.type === 'ta' && e.vy === 0 && Math.random() < 0.025) e.vy = -4.2;
+      if (e.type === 'dean' && Math.abs(player.x - e.x) < 120 && Math.random() < 0.012) {
+        e.vx = (player.x < e.x ? -1 : 1) * 2.4;
+      }
+
+      if (e.type === 'prof' || e.type === 'boss') {
+        e.cd--;
+        if (e.cd <= 0) {
+          e.cd = e.type === 'boss' ? 54 : 115;
+          const dir = player.x < e.x ? -1 : 1;
+          eProjectiles.push({ x: e.x + e.w / 2, y: e.y + 10, vx: dir * 2.5, vy: -1.1, life: 140, label: 'F' });
+          if (e.type === 'boss') {
+            eProjectiles.push({ x: e.x + e.w / 2, y: e.y + 10, vx: dir * 2.1, vy: -2.4, life: 140, label: 'F' });
+          }
+        }
+      }
+
+      if (rectHit(player, e)) hurtPlayer(e.type === 'boss' ? 24 : 14);
+    }
+
+    // Enemy projectiles
+    for (const ep of eProjectiles) {
+      ep.x += ep.vx; ep.y += ep.vy; ep.vy += 0.03; ep.life--;
+      if (rectHit(player, { x: ep.x - 4, y: ep.y - 4, w: 8, h: 8 })) {
+        ep.life = 0;
+        hurtPlayer(12);
+      }
+    }
+    eProjectiles = eProjectiles.filter((ep) => ep.life > 0);
+
+    // Loot pickup
+    for (const l of loot) {
+      l.vy = Math.min(6, l.vy + 0.24); l.x += l.vx; l.y += l.vy; l.life--;
+      const fr = Math.floor((l.y + 8) / TILE), fc = Math.floor((l.x + 4) / TILE);
+      if (rm.grid[fr]?.[fc] === 1) { l.y = fr * TILE - 8; l.vy = 0; l.vx *= 0.8; }
+      if (rectHit(player, { x: l.x - 4, y: l.y - 4, w: 14, h: 14 })) {
+        l.life = 0;
+        player.coins += l.val;
+        player.score += l.val * 10;
+        sfx(960, 0.09, 'square', 0.045, 220);
+      }
+    }
+    loot = loot.filter((l) => l.life > 0);
+
+    // Cape trail
+    player.anim += Math.abs(player.vx) * 0.14 + 0.05;
+    player.capeTrail.unshift({ x: player.x, y: player.y + 6, facing: player.facing });
+    if (player.capeTrail.length > 7) player.capeTrail.pop();
+
+    particles.forEach((pt) => { pt.x += pt.vx; pt.y += pt.vy; pt.vy += 0.08; pt.life--; });
+    particles = particles.filter((pt) => pt.life > 0);
+    popups.forEach((pu) => { pu.y -= 0.7; pu.life--; });
+    popups = popups.filter((pu) => pu.life > 0);
+
+    syncHud();
+  }
+
+  function syncHud() {
+    document.getElementById('hp-fill').style.width = `${(player.hp / player.maxHp) * 100}%`;
+    document.getElementById('mp-fill').style.width = `${(player.mp / player.maxMp) * 100}%`;
+    document.getElementById('hp-text').textContent = `${player.hp}/${player.maxHp}`;
+    document.getElementById('mp-text').textContent = `${Math.floor(player.mp)}/${player.maxMp}`;
+    document.getElementById('hud-coins').textContent = String(player.coins).padStart(3, '0');
+    document.getElementById('hud-score').textContent = String(player.score).padStart(6, '0');
+    document.getElementById('hud-room').textContent = `${player.gx},${player.gy}`;
+    const owned = [];
+    if (player.relics.doubleJump) owned.push('DOUBLE JUMP');
+    if (player.relics.dash) owned.push('BACKDASH');
+    if (player.relics.crystalOrb) owned.push('CRYSTAL ORB');
+    document.getElementById('relic-strip').textContent = `RELICS: ${owned.length ? owned.join(' · ') : 'NONE'}`;
+    drawMiniMap();
+  }
+
+  function drawMapGrid(targetCtx, cellW, cellH, gap) {
+    targetCtx.clearRect(0, 0, targetCtx.canvas.width, targetCtx.canvas.height);
+    for (let gy = 0; gy < GRID_H; gy++) {
+      for (let gx = 0; gx < GRID_W; gx++) {
+        const rm = rooms.get(`${gx},${gy}`);
+        const x = 10 + gx * (cellW + gap);
+        const y = 10 + gy * (cellH + gap);
+        if (!rm.discovered) {
+          targetCtx.fillStyle = '#141418';
+          targetCtx.fillRect(x, y, cellW, cellH);
+          continue;
+        }
+        targetCtx.fillStyle = (gx === player.gx && gy === player.gy) ? '#dc2626' : '#27272a';
+        targetCtx.fillRect(x, y, cellW, cellH);
+        targetCtx.strokeStyle = '#a1a1aa';
+        targetCtx.strokeRect(x, y, cellW, cellH);
+        if (rm.def.altar) {
+          targetCtx.fillStyle = '#f59e0b';
+          targetCtx.fillRect(x + 3, y + 3, 4, 4);
+        }
+        if (rm.def.boss) {
+          targetCtx.fillStyle = '#c084fc';
+          targetCtx.fillRect(x + cellW - 8, y + 3, 5, 5);
+        }
+      }
+    }
+  }
+
+  function drawMiniMap() { drawMapGrid(miniCtx, 16, 12, 3); }
+  function drawWorldMap() { drawMapGrid(mapCtx, 70, 62, 8); }
+
+  function drawHazombol() {
+    // Cape afterimages
+    for (let i = player.capeTrail.length - 1; i >= 1; i--) {
+      const tr = player.capeTrail[i];
+      ctx.fillStyle = `rgba(220, 38, 38, ${0.06 * (7 - i)})`;
+      ctx.fillRect(tr.x + 2, tr.y + 4, 12, 18);
+    }
+    if (player.invuln > 0 && player.invuln % 6 < 3) return;
+    const cx = Math.round(player.x + player.w / 2);
+    const y = Math.round(player.y);
+    ctx.save();
+    ctx.translate(cx, y);
+    ctx.scale(player.facing, 1);
+    // Cloak & crimson trim
+    ctx.fillStyle = '#111115'; ctx.fillRect(-8, 11, 16, 15);
+    ctx.fillStyle = '#dc2626'; ctx.fillRect(-8, 12, 3, 13); ctx.fillRect(5, 12, 3, 13);
+    // Stark white face silhouette + black beard + white fangs
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(-5, 5, 10, 7);
+    ctx.fillStyle = '#09090b'; ctx.fillRect(-5, 10, 10, 6);
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(-4, 9, 2, 4); ctx.fillRect(2, 9, 2, 4);
+    // Split crimson/black pointed wizard hat + white band
+    ctx.beginPath(); ctx.moveTo(0, -9); ctx.lineTo(-11, 5); ctx.lineTo(0, 5); ctx.closePath();
+    ctx.fillStyle = '#ef4444'; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(0, -9); ctx.lineTo(11, 5); ctx.lineTo(0, 5); ctx.closePath();
+    ctx.fillStyle = '#09090b'; ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(-12, 4, 24, 2);
+    ctx.restore();
+  }
+
+  function drawEnemy(e) {
+    const x = Math.round(e.x), y = Math.round(e.y);
+    ctx.fillStyle = e.flash > 0 ? '#ffffff' : (e.type === 'dean' ? '#27272a' : e.type === 'ta' ? '#3f3f46' : e.type === 'prof' ? '#52525b' : '#18181b');
+    ctx.fillRect(x, y + 7, e.w, e.h - 7);
+    ctx.fillStyle = '#f4f4f5';
+    ctx.fillRect(x + 3, y, e.w - 6, 8);
+    if (e.type === 'dean' || e.type === 'boss') {
+      ctx.fillStyle = '#dc2626';
+      ctx.fillRect(x + Math.floor(e.w / 2) - 1, y + 8, 3, 9);
+    }
+    if (e.type === 'prof') {
+      ctx.strokeStyle = '#f59e0b';
+      ctx.strokeRect(x + 3, y + 2, e.w - 6, 3);
+    }
+    if (e.type === 'boss') {
+      ctx.fillStyle = '#09090b'; ctx.fillRect(140, VIEW_H - 18, 360, 10);
+      ctx.fillStyle = '#ef4444'; ctx.fillRect(142, VIEW_H - 16, 356 * (e.hp / e.maxHp), 6);
+      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 9px monospace';
+      ctx.fillText('THE FINAL DEAN', 284, VIEW_H - 21);
+    }
+  }
+
+  function render() {
+    const rm = currentRoom();
+    ctx.save();
+    if (shake > 0.4) ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+
+    // Gothic backdrop
+    const bg = ctx.createLinearGradient(0, 0, 0, VIEW_H);
+    bg.addColorStop(0, '#0d0910');
+    bg.addColorStop(1, '#160b0e');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+
+    // Tiles
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const t = rm.grid[r][c];
+        if (!t) continue;
+        const x = c * TILE, y = r * TILE;
+        if (t === 1) {
+          ctx.fillStyle = '#18181f'; ctx.fillRect(x, y, TILE, TILE);
+          ctx.strokeStyle = '#2d2d3a'; ctx.strokeRect(x + 0.5, y + 0.5, TILE - 1, TILE - 1);
+        } else if (t === 2) {
+          ctx.fillStyle = '#dc2626'; ctx.fillRect(x, y, TILE, 5);
+        } else if (t === 4 || t === 5) {
+          ctx.fillStyle = t === 5 ? '#7f1d1d' : '#312e81';
+          ctx.fillRect(x, y, TILE, TILE);
+          ctx.strokeStyle = '#f59e0b'; ctx.strokeRect(x + 1, y + 1, TILE - 2, TILE - 2);
+        }
+      }
+    }
+
+    // Save/Warp Altar
+    if (rm.def.altar) {
+      const ax = rm.def.altar.x, ay = rm.def.altar.y;
+      ctx.fillStyle = '#27272a'; ctx.fillRect(ax, ay + 6, 16, 14);
+      ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(ax + 8, ay + 2, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#f59e0b'; ctx.strokeRect(ax - 1, ay - 6, 18, 26);
+    }
+
+    // Relic pedestal
+    if (rm.def.relic && !rm.relicTaken) {
+      const rel = rm.def.relic;
+      const bob = Math.sin(performance.now() * 0.006) * 2.5;
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath();
+      ctx.moveTo(rel.x + 8, rel.y + bob);
+      ctx.lineTo(rel.x + 15, rel.y + 8 + bob);
+      ctx.lineTo(rel.x + 8, rel.y + 15 + bob);
+      ctx.lineTo(rel.x + 1, rel.y + 8 + bob);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Candles
+    for (const c of rm.candles) {
+      if (c.broken) continue;
+      ctx.fillStyle = '#e4e4e7'; ctx.fillRect(c.x + 4, c.y + 6, 4, 10);
+      ctx.fillStyle = '#ef4444'; ctx.fillRect(c.x + 3, c.y + 1, 6, 5);
+    }
+
+    // Loot
+    for (const l of loot) {
+      ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(l.x + 4, l.y + 4, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(l.x + 2, l.y + 2, 4, 4);
+    }
+
+    // Enemies & projectiles
+    for (const e of rm.enemies) if (e.alive) drawEnemy(e);
+    for (const p of projectiles) {
+      ctx.fillStyle = p.kind === 'spread' ? '#f59e0b' : '#ef4444';
+      ctx.fillRect(p.x - 4, p.y - 2, 9, 5);
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(p.x - 2, p.y - 1, 5, 2);
+    }
+    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 10px monospace';
+    for (const ep of eProjectiles) {
+      ctx.fillStyle = '#dc2626'; ctx.fillRect(ep.x - 5, ep.y - 6, 10, 12);
+      ctx.fillStyle = '#ffffff'; ctx.fillText(ep.label, ep.x - 3, ep.y + 3);
+    }
+
+    drawHazombol();
+
+    for (const pt of particles) { ctx.fillStyle = pt.color; ctx.fillRect(pt.x, pt.y, 3, 3); }
+    ctx.font = 'bold 10px monospace';
+    for (const pu of popups) { ctx.fillStyle = pu.color; ctx.fillText(pu.text, pu.x, pu.y); }
+    ctx.restore();
+  }
+
+  function loop() {
+    update();
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  initWorld();
+  syncHud();
+  loop();
+})();
+</script>
+</body>
+</html>
